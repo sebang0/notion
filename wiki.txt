@@ -52,3 +52,4 @@
 2026-12-18 18:31 | 세션 임시폴더 apk/C-업무일정표_v1.0.6_261218_1831.apk (저장소 미포함, 원본: Releases android-v1.0.6) | 휴대폰 세로 목록 반영 APK 사용자 전달 (고정 서명 키)
 2026-12-18 18:32 | main 브랜치 | PR #11 병합 (claude/cool-darwin-iz8z8o → main · 휴대폰 이달의 일정 세로 목록)
 2026-12-18 18:34 | docs/index.html, android/ (QuickLock.java · MainActivity.java · AndroidManifest.xml · README.md) | 패턴/지문·얼굴 잠금 복구: 미병합 브랜치(ccr-47e60f99-8kw8kd, v1.0.5) 병합 · 휴대폰 세로 목록과 함께 적용
+2026-12-18 18:36 | GitHub Releases android-v1.0.8 / 세션 임시폴더 apk/C-업무일정표_v1.0.8_261218_1836.apk (저장소 미포함) | 패턴/생체 잠금 + 휴대폰 세로 목록 포함 APK (고정 서명 키)
