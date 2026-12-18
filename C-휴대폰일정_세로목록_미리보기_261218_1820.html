@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>휴대폰 이달의 일정: 세로 목록 미리보기</title>
+<style>
+/* ── 실제 앱(docs/index.html)과 같은 색상 변수 ── */
+:root {
+  --bg: #f4f6f9; --panel: #fff; --fg: #1d2128; --mut: #6b7280; --line: #e5e7eb;
+  --c-perf: #2563eb; --c-perf-bg: #eff6ff; --c-perf-bd: #93c5fd;
+  --c-std: #0d9488;  --c-std-bg: #f0fdfa;  --c-std-bd: #5eead4;
+  --c-meet: #7c3aed; --c-meet-bg: #f5f3ff; --c-meet-bd: #c4b5fd;
+  --c-spot: #d97706; --c-spot-bg: #fffbeb; --c-spot-bd: #fde68a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.5 "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+.wrap { max-width: 430px; margin: 0 auto; padding: 14px 12px 40px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.badge { font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 5px; }
+.bg-perf { background: var(--c-perf-bg); color: var(--c-perf); border: 1px solid var(--c-perf-bd); }
+.bg-std  { background: var(--c-std-bg);  color: var(--c-std);  border: 1px solid var(--c-std-bd); }
+.bg-meet { background: var(--c-meet-bg); color: var(--c-meet); border: 1px solid var(--c-meet-bd); }
+.bg-spot { background: var(--c-spot-bg); color: var(--c-spot); border: 1px solid var(--c-spot-bd); }
+.bg-ext  { background: #f3f4f6; color: #4b5563; border: 1px dashed #9ca3af; }
+.late-pill { font-size: 10.5px; font-weight: 700; color: #fff; background: #dc2626; padding: 0 6px; border-radius: 99px; }
+.leave-pill { font-size: 10.5px; color: #166534; font-weight: 700; background: #bbf7d0; padding: 0 5px; border-radius: 4px; }
+.hol-pill { font-size: 10.5px; color: #dc2626; font-weight: 700; background: #fdecee; padding: 0 5px; border-radius: 4px; }
+
+/* ── 상단: 월 이동 + 오늘로 이동 (스크롤해도 화면 위에 고정) ── */
+.m-head { position: sticky; top: 0; z-index: 5; background: #fff; display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; padding: 8px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.m-head h2 { margin: 0; font-size: 18px; font-family: ui-monospace, monospace; }
+.m-head .nav { display: flex; gap: 4px; }
+.m-tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
+.m-tools .on { background: var(--fg); color: #fff; border-color: var(--fg); }
+
+/* ── 주 구분선 ── */
+.wk { font-size: 11px; font-weight: 700; color: var(--mut); padding: 14px 2px 4px; display: flex; justify-content: space-between; }
+
+/* ── 날짜 한 줄: 왼쪽 날짜 칸 + 오른쪽 업무 목록 ── */
+.day { display: grid; grid-template-columns: 52px 1fr; border-top: 1px solid var(--line); }
+.d-date { padding: 10px 0 8px; text-align: center; }
+.d-num { font: 700 20px/1.1 ui-monospace, monospace; }
+.d-dow { font-size: 11px; color: var(--mut); }
+.d-bd  { font-size: 10px; color: var(--mut); margin-top: 2px; }
+.day.sun .d-num, .day.sun .d-dow, .day.hol .d-num, .day.hol .d-dow { color: #dc2626; }
+.day.sat .d-num, .day.sat .d-dow { color: #2563eb; }
+.day.today { background: #eff6ff; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--c-perf); border-top-color: transparent; }
+.d-today { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 700; color: #fff; background: var(--c-perf); padding: 0 6px; border-radius: 99px; }
+.day.today .d-bd { color: var(--c-perf); font-weight: 700; }
+.day.leave { background: #f0fdf4; }
+.d-body { padding: 8px 6px 8px 4px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.d-flags { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.d-add { border: 0; background: none; color: var(--mut); font-size: 12px; padding: 0 2px; cursor: pointer; margin-left: auto; }
+
+/* 업무 한 건 */
+.it { display: flex; gap: 8px; align-items: flex-start; }
+.it input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; }
+.it .bar { width: 5px; align-self: stretch; border-radius: 3px; flex: none; }
+.bar.perf { background: var(--c-perf); } .bar.std { background: var(--c-std); } .bar.meet { background: var(--c-meet); }
+.bar.spot { background: var(--c-spot); } .bar.prep { background: #d1d5db; } .bar.ext { background: repeating-linear-gradient(#9ca3af 0 3px, transparent 3px 6px); }
+.it-main { flex: 1; min-width: 0; }
+.it-name { font-size: 14px; font-weight: 600; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.it-meta { font-size: 11px; color: var(--mut); display: flex; gap: 4px 6px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+.it-memo { font-size: 12px; color: var(--mut); margin-top: 2px; }
+.it.done .it-name { text-decoration: line-through; opacity: 0.5; }
+.it.done .it-meta { opacity: 0.5; }
+
+/* 업무 없는 날 (주말·공휴일·빈 영업일): 한 줄로 얇게 */
+.day.empty .d-date { padding: 4px 0; display: flex; gap: 4px; align-items: baseline; justify-content: center; }
+.day.empty .d-num { font-size: 13px; }
+.day.empty .d-bd { display: none; }
+.day.empty .d-body { padding: 4px 6px 4px 4px; flex-direction: row; align-items: center; color: var(--mut); font-size: 11.5px; }
+
+/* 지난 날짜 접기 */
+.past-fold { width: 100%; margin: 8px 0 0; text-align: left; color: var(--mut); background: #f8fafc; }
+
+/* 미리보기 설명 상자 */
+.note { font-size: 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; line-height: 1.6; }
+.note b { color: #92400e; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 미리보기 설명 (실제 앱에는 없음) -->
+  <div class="note">
+    <b>미리보기</b> · 폭 640px 이하(휴대폰)에서만 적용 · PC 달력 · PDF 출력 그대로<br>
+    · 달력 칸 없음 → 날짜순 세로 목록<br>
+    · 열면 오늘 위치로 자동 스크롤 · 지난 날짜는 접힘<br>
+    · 업무 없는 날은 한 줄로 얇게 · 날짜 오른쪽 [+]로 추가
+  </div>
+
+  <div class="panel">
+    <!-- 월 이동 (상단 고정) -->
+    <div class="m-head">
+      <div class="nav"><button class="btn">◀</button></div>
+      <h2>2026년 12월</h2>
+      <div class="nav"><button class="btn">▶</button></div>
+    </div>
+    <div class="m-tools">
+      <button class="btn">오늘로</button>
+      <button class="btn on">⚡ SPOT 표시</button>
+      <button class="btn">▤ 진행 기간 전체</button>
+      <button class="btn">📄 PDF</button>
+    </div>
+
+    <button class="btn past-fold">▸ 지난 날짜 보기 (12/1 ~ 12/17 · 업무 14건 · 미완료 2건)</button>
+
+    <div id="list"></div>
+  </div>
+</div>
+
+<script>
+/* ── 예시 데이터: 12/18(금) ~ 12/31 ── */
+const DOW = ["일","월","화","수","목","금","토"];
+const days = [
+  { d: 18, w: 5, bd: 14, today: true, items: [
+    { c: "perf", cat: "실적", name: "★[보고] 2차 추정실적 취합 보고", range: "12~14영업일 (12/16~12/18)" },
+    { c: "spot", cat: "SPOT", name: "[수지분석] OO 화주 신규 입찰 수지분석", range: "12/18", memo: "운임표 회신 대기" },
+    { c: "prep", cat: "표준원가", name: "[착수] 1월 표준원가 요율 점검", range: "14~16영업일 (12/18~12/22)" },
+  ]},
+  { d: 19, w: 6, empty: "주말" }, { d: 20, w: 0, empty: "주말" },
+  { d: 21, w: 1, bd: 15, items: [
+    { c: "meet", cat: "회의체", name: "★[개최] 본사 팀장회의 취합본 제출", range: "15영업일 (12/21)" },
+    { c: "std", cat: "표준원가", name: "절감 성과 측정 결과 정리", range: "13~15영업일 (12/17~12/21)", late: true },
+  ]},
+  { d: 22, w: 2, bd: 16, items: [
+    { c: "std", cat: "표준원가", name: "★[확인] 1월 표준원가 요율 점검", range: "14~16영업일 (12/18~12/22)" },
+  ]},
+  { d: 23, w: 3, bd: 17, leave: "연차", items: [
+    { c: "perf", cat: "실적", name: "지사 추가예산 요청서 작성", range: "17영업일 (12/23)", leaveHit: true },
+  ]},
+  { d: 24, w: 4, bd: 18, empty: "업무 없음" },
+  { d: 25, w: 5, hol: "성탄절", empty: "공휴일" },
+  { d: 26, w: 6, empty: "주말" }, { d: 27, w: 0, empty: "주말" },
+  { d: 28, w: 1, bd: 19, items: [
+    { c: "ext", cat: "외부", name: "선미청구 자료 수신", range: "19영업일 (12/28)" },
+    { c: "perf", cat: "실적", name: "월 수기마감 준비", range: "19~21영업일 (12/28~12/30)", done: true },
+  ]},
+  { d: 29, w: 2, bd: 20, empty: "업무 없음" },
+  { d: 30, w: 3, bd: 21, items: [
+    { c: "perf", cat: "실적", name: "★[완료] 월 수기마감 실적 보고", range: "19~21영업일 (12/28~12/30)" },
+  ]},
+  { d: 31, w: 4, bd: 22, items: [
+    { c: "meet", cat: "회의체", name: "지사장 화상회의 자료 취합", range: "22영업일 (12/31)" },
+  ]},
+];
+const badge = { perf: "bg-perf", std: "bg-std", meet: "bg-meet", spot: "bg-spot", prep: "bg-std", ext: "bg-ext" };
+
+/* ── 목록 그리기: 주가 바뀔 때마다 주 구분선, 업무 없는 날은 얇은 한 줄 ── */
+let html = "", lastWeek = -1;
+days.forEach(x => {
+  const week = Math.floor((x.d + 1) / 7);          // 12/1(화) 기준 주 번호 (예시용)
+  if (week !== lastWeek) {
+    const s = x.d, e = Math.min(31, x.d + (6 - x.w));
+    html += `<div class="wk"><span>${week + 1}주차</span><span>12/${s} ~ 12/${e}</span></div>`;
+    lastWeek = week;
+  }
+  const cls = ["day", x.w === 0 ? "sun" : "", x.w === 6 ? "sat" : "", x.hol ? "hol" : "", x.today ? "today" : "", x.leave ? "leave" : "", x.empty ? "empty" : ""].join(" ");
+  const date = `<div class="d-date"><div class="d-num">${x.d}</div><div class="d-dow">${DOW[x.w]}</div>${x.today ? `<div class="d-today">오늘</div>` : ""}${x.bd ? `<div class="d-bd">${x.bd}영업일</div>` : ""}</div>`;
+  if (x.empty) {
+    html += `<div class="${cls}">${date}<div class="d-body">${x.hol ? `<span class="hol-pill">${x.hol}</span>&nbsp;` : ""}${x.hol ? "" : x.empty}<button class="d-add">＋</button></div></div>`;
+    return;
+  }
+  const flags = `<div class="d-flags"><span>${x.leave ? `<span class="leave-pill">내 ${x.leave}</span>` : ""}</span><button class="d-add">＋ 추가</button></div>`;
+  const items = x.items.map(it => `<div class="it ${it.done ? "done" : ""}">
+      <input type="checkbox" ${it.done ? "checked" : ""}>
+      <span class="bar ${it.c}"></span>
+      <div class="it-main">
+        <div class="it-name">${it.name}</div>
+        <div class="it-meta"><span class="badge ${badge[it.c]}">${it.cat}</span><span>${it.range}</span>${it.late ? `<span class="late-pill">지연</span>` : ""}${it.leaveHit ? `<span class="leave-pill">연차일 마감</span>` : ""}</div>
+        ${it.memo ? `<div class="it-memo">📝 ${it.memo}</div>` : ""}
+      </div></div>`).join("");
+  html += `<div class="${cls}">${date}<div class="d-body">${x.leave ? flags : flags}${items}</div></div>`;
+});
+document.getElementById("list").innerHTML = html;
+</script>
+</body>
+</html>
