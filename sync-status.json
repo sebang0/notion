@@ -1,28 +1,28 @@
 {
   "format": "sebang-notion-status",
   "v": 1,
-  "lastRunAt": "2026-12-27T23:43:02.650Z",
+  "lastRunAt": "2026-12-27T23:46:54.250Z",
   "trigger": "repository_dispatch",
-  "result": "error",
-  "seq": 1798414962493,
+  "result": "ok",
+  "seq": 1798415193490,
   "counts": {
-    "created": 0,
+    "created": 137,
     "updated": 0,
     "archived": 0,
     "unchanged": 0,
-    "total": 0
+    "total": 137
   },
-  "error": "Notion 404 object_not_found · Notion 데이터베이스를 통합에 연결했는지(데이터베이스 ⋯ > 연결), NOTION_DB_ID가 맞는지 확인하세요.",
+  "error": "",
   "usage": {
     "day": "2026-12-28",
-    "dayCalls": 1,
+    "dayCalls": 141,
     "month": "2026-12",
-    "monthCalls": 1,
-    "monthRuns": 3,
-    "monthMinutes": 3,
-    "maxRpsMonth": 1,
-    "lastRunCalls": 1,
-    "lastRunRps": 1
+    "monthCalls": 141,
+    "monthRuns": 4,
+    "monthMinutes": 5,
+    "maxRpsMonth": 2.2,
+    "lastRunCalls": 140,
+    "lastRunRps": 2.2
   },
-  "finishedAt": "2026-12-27T23:43:03.386Z"
+  "finishedAt": "2026-12-27T23:47:58.014Z"
 }
