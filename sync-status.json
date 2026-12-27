@@ -1,10 +1,10 @@
 {
   "format": "sebang-notion-status",
   "v": 1,
-  "lastRunAt": "2026-12-27T23:41:39.977Z",
+  "lastRunAt": "2026-12-27T23:43:02.650Z",
   "trigger": "repository_dispatch",
   "result": "error",
-  "seq": 0,
+  "seq": 1798414962493,
   "counts": {
     "created": 0,
     "updated": 0,
@@ -12,17 +12,17 @@
     "unchanged": 0,
     "total": 0
   },
-  "error": "동기화 키 형식 오류 · 앱의 동기화 키를 그대로 복사해 NOTION_SYNC_KEY에 등록하세요.",
+  "error": "Notion 404 object_not_found · Notion 데이터베이스를 통합에 연결했는지(데이터베이스 ⋯ > 연결), NOTION_DB_ID가 맞는지 확인하세요.",
   "usage": {
     "day": "2026-12-28",
-    "dayCalls": 0,
+    "dayCalls": 1,
     "month": "2026-12",
-    "monthCalls": 0,
-    "monthRuns": 2,
-    "monthMinutes": 2,
-    "maxRpsMonth": 0,
-    "lastRunCalls": 0,
-    "lastRunRps": 0
+    "monthCalls": 1,
+    "monthRuns": 3,
+    "monthMinutes": 3,
+    "maxRpsMonth": 1,
+    "lastRunCalls": 1,
+    "lastRunRps": 1
   },
-  "finishedAt": "2026-12-27T23:41:39.980Z"
+  "finishedAt": "2026-12-27T23:43:03.386Z"
 }
