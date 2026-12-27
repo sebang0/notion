@@ -53,3 +53,6 @@
 2026-12-18 18:32 | main 브랜치 | PR #11 병합 (claude/cool-darwin-iz8z8o → main · 휴대폰 이달의 일정 세로 목록)
 2026-12-18 18:34 | docs/index.html, android/ (QuickLock.java · MainActivity.java · AndroidManifest.xml · README.md) | 패턴/지문·얼굴 잠금 복구: 미병합 브랜치(ccr-47e60f99-8kw8kd, v1.0.5) 병합 · 휴대폰 세로 목록과 함께 적용
 2026-12-18 18:36 | GitHub Releases android-v1.0.8 / 세션 임시폴더 apk/C-업무일정표_v1.0.8_261218_1836.apk (저장소 미포함) | 패턴/생체 잠금 + 휴대폰 세로 목록 포함 APK (고정 서명 키)
+2026-12-28 08:00 | /mnt/project-files/notion-sync/C-Notion동기화_미리보기_261228_0745.html (저장소 미포함, 보기: https://claude.ai/artifact/CTK1fyoJaLvPNPEma2BSt6) | Notion 동기화 변경안 미리보기 (흐름 · 설정 창 · 사용량 · 규칙 · Notion DB 화면, 예시 데이터)
+2026-12-28 08:00 | docs/index.html, docs/README.md | Notion 동기화: ☰ 메뉴 [🔗 Notion 동기화] 설정 창(사용 켜기 · 동기화 키 · DB 주소 · 사용량 조회 · 지금 동기화) · 저장 후 지난달~다음달 행을 동기화 키로 암호화해 data 브랜치 sync.json 저장 · Actions 실행 요청 · 상단 반영 배지 · 동기화 파일 저장과 겹친 저장 충돌 자동 재시도 (작업 브랜치 claude/project-thread-9mxylk, main 미반영)
+2026-12-28 08:00 | .github/workflows/notion-sync.yml, .github/scripts/notion-sync.mjs | Notion 반영 실행기: Secrets로 해독 → Notion 열 자동 생성 · 추가/수정/보관 · 사용량·결과를 data 브랜치 sync-status.json 기록 (건수만) · 매일 00:05 상태 갱신 (Actions 파일명 규칙상 C-, 일시 제외)

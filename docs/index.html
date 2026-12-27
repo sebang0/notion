@@ -732,6 +732,18 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   .d-only { display: none; }
   .m-only { display: inline; }
 }
+/* ━━━━ 🔗 Notion 동기화: 상단 배지 · 설정 창 ━━━━ */
+.nt-badge { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 4px 10px; border: 1px solid; cursor: pointer; white-space: nowrap; }
+.nt-badge[hidden] { display: none; }
+.nt-badge.st-syncing { color: var(--c-spot); background: var(--c-spot-bg); border-color: var(--c-spot-bd); }
+.nt-badge.st-ok { color: var(--c-std); background: var(--c-std-bg); border-color: var(--c-std-bd); }
+.nt-badge.st-fail { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+.nt-kv { display: grid; grid-template-columns: 96px 1fr; gap: 3px 10px; }
+.nt-kv b { color: #374151; }
+.nt-steps { margin: 0; padding-left: 18px; font-size: 12px; color: #374151; line-height: 1.7; }
+.nt-meter { height: 6px; background: var(--line-soft); border-radius: 999px; overflow: hidden; margin: 4px 0; }
+.nt-meter > span { display: block; height: 100%; background: var(--c-std); }
+.nt-meter > span.hi { background: #dc2626; }
 </style>
 </head>
 <body>
@@ -751,11 +763,13 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
           <label role="menuitem" title="백업한 JSON 파일을 불러옵니다">📂 불러오기<input type="file" id="in-import" accept=".json" hidden></label>
           <button type="button" role="menuitem" id="btn-chpw">🔑 비밀번호 변경</button>
           <button type="button" role="menuitem" id="btn-quick" hidden>🔢 패턴/생체 잠금</button>
+          <button type="button" role="menuitem" id="btn-notion">🔗 Notion 동기화</button>
           <button type="button" role="menuitem" id="btn-recover">🕘 변경 이력</button>
           <button type="button" role="menuitem" id="btn-lock">🔒 잠금</button>
         </div>
       </div>
       <button class="btn" type="button" id="btn-gh-push" title="GitHub 저장 상태">☁️ 연결 전</button>
+      <span class="nt-badge" id="notion-badge" role="status" hidden></span>
     </div>
   </div>
 
@@ -1219,6 +1233,53 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   </div>
 </div>
 
+<!-- ━━━━ 🔗 Notion 동기화 창 ━━━━ -->
+<div class="modal-backdrop" id="nt-modal">
+  <div class="modal-box rec-box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="font-size:17px">🔗 Notion 동기화</h2>
+      <button class="btn" type="button" id="btn-nt-close">✕</button>
+    </div>
+    <div style="font-size:12.5px;color:var(--mut);line-height:1.6">
+      저장할 때마다 지난달~다음달 일정을 Notion 데이터베이스에 사본으로 기록합니다(앱 → Notion 한 방향).
+      Notion에서 고친 내용은 다음 동기화 때 앱 기준으로 덮어씁니다. Notion 토큰은 GitHub Secrets에만 보관합니다.
+    </div>
+    <div class="rec-cur nt-kv" id="nt-info"></div>
+    <label class="mm-done"><input type="checkbox" id="nt-enabled"> Notion 동기화 사용</label>
+    <div class="form-row">
+      <label>동기화 키 (GitHub Secrets NOTION_SYNC_KEY에 1회 등록)</label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input type="password" id="nt-key" readonly autocomplete="off" style="flex:1;min-width:160px;font-family:var(--f-mono);font-size:11.5px" placeholder="동기화를 켜면 자동 생성">
+        <button class="btn" type="button" id="btn-nt-key-show">👁 보기</button>
+        <button class="btn" type="button" id="btn-nt-key-copy">📋 복사</button>
+        <button class="btn" type="button" id="btn-nt-key-new">🔄 새로 만들기</button>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Notion 데이터베이스 주소 (선택: [Notion에서 열기] 버튼용)</label>
+      <input type="text" id="nt-dburl" inputmode="url" autocomplete="off" placeholder="https://www.notion.so/...">
+    </div>
+    <div class="form-row">
+      <label>Notion · GitHub API 사용량</label>
+      <div class="api-usage" id="nt-usage" style="line-height:1.7">미조회</div>
+      <span class="api-usage" id="nt-gh-usage">GitHub API 미조회</span>
+      <div><button class="btn" type="button" id="btn-nt-usage">🔄 사용량 조회</button></div>
+    </div>
+    <div class="form-row">
+      <label>처음 한 번 설정</label>
+      <ol class="nt-steps">
+        <li>Notion: 통합(Integration) 만들기 → 토큰 복사 → 일정용 빈 데이터베이스에 연결</li>
+        <li>GitHub 저장소 Settings → Secrets → Actions: NOTION_TOKEN · NOTION_DB_ID · NOTION_SYNC_KEY 등록</li>
+        <li>위 [Notion 동기화 사용] 켜기 → [⚡ 지금 동기화]로 첫 반영 확인 (열은 자동 생성)</li>
+      </ol>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+      <button class="btn" type="button" id="btn-nt-open">📒 Notion에서 열기</button>
+      <button class="btn btn-primary" type="button" id="btn-nt-now">⚡ 지금 동기화</button>
+    </div>
+  </div>
+</div>
+
 <!-- ━━━━ 선택 창 (충돌·데이터 이전, 반드시 선택) ━━━━ -->
 <div class="modal-backdrop choice-backdrop" id="choice-modal">
   <div class="modal-box">
@@ -1318,6 +1379,7 @@ function normalizeState(s) {
   s.companyOff = s.companyOff || {};   // { "YYYY-MM-DD": "휴무 명칭" } → 영업일에서 제외
   s.myLeave = s.myLeave || {};         // { "YYYY-MM-DD": "연차" | "오전반차" | "오후반차" } → 표시·경고만
   s.whiteboard = Array.isArray(s.whiteboard) ? s.whiteboard : [];   // 화이트보드 메모 [{ id, x(%), y(px), text, color, at }] (월 구분 없음)
+  s.notionSync = (s.notionSync && typeof s.notionSync === "object") ? s.notionSync : { enabled: false, key: "", dbUrl: "" };   // Notion 동기화 설정 { enabled, key(동기화 키), dbUrl } → 업무 데이터와 함께 암호화
   s.meta = s.meta || { updatedAt: "" };
   s.tasks.forEach(t => {
     t.start = clampBD(t.start, 1);
@@ -1519,7 +1581,10 @@ function updateUsageUI(limit, remaining, resetEpoch) {
   if (!el) return;
   const reset = resetEpoch ? new Date(Number(resetEpoch) * 1000) : null;
   const rStr = reset ? `${String(reset.getHours()).padStart(2, "0")}:${String(reset.getMinutes()).padStart(2, "0")}` : "-";
-  el.textContent = `남은 호출 ${remaining ?? "?"} / ${limit ?? "?"}회 · 초기화 ${rStr} · 이번 세션 호출 ${ghCallCount}회`;
+  const usageTxt = `남은 호출 ${remaining ?? "?"} / ${limit ?? "?"}회 · 초기화 ${rStr} · 이번 세션 호출 ${ghCallCount}회`;
+  el.textContent = usageTxt;
+  const el2 = document.getElementById("nt-gh-usage");
+  if (el2) el2.textContent = `GitHub API ${usageTxt}`;
 }
 function ghHeaders(json) {
   const h = { "Accept": "application/vnd.github+json" };
@@ -1665,6 +1730,7 @@ async function pushNow() {
       savedVer = Math.max(savedVer, ver);
       retryCount = 0; saveFailed = false; lastSavedAt = new Date();
       if (savedVer === changeVer) lsDel(PENDING_KEY);
+      ntAfterSave();   // [12] Notion 동기화 사본 (켜져 있을 때만)
     } else if (r.status === 409 || r.status === 422) {
       conflict = true;
     } else if (r.status === 401 || r.status === 403) {
@@ -1694,6 +1760,7 @@ async function pushNow() {
 async function handleConflict() {
   const r = await ghGetFile(DATA_PATH, DATA_BRANCH);
   if (!r.ok) { saveFailed = true; updateSaveUI(); return; }
+  if (r.sha === dataSha) { saveFailed = false; scheduleSave(300); return; }   // data.json 변경 없음 (동기화 파일 저장과 겹친 경우)
   const remoteEnv = JSON.parse(r.text);
   let remoteState = null;
   try { remoteState = await openEnvelope(remoteEnv, sessionPw); } catch (e) { /* 다른 비밀번호로 저장됨 */ }
@@ -3776,6 +3843,298 @@ document.getElementById("btn-recover").addEventListener("click", openRecoverDial
 document.getElementById("btn-rec-close").addEventListener("click", () => document.getElementById("rec-modal").classList.remove("open"));
 document.getElementById("rec-list").addEventListener("click", e => { const b = e.target.closest("[data-rec]"); if (b) viewRecoverItem(Number(b.dataset.rec)); });
 document.getElementById("rec-detail").addEventListener("click", e => { if (e.target.closest("#btn-rec-apply")) applyRecover(); });
+
+/* ══════════════════════════════════════════════════════════════════════
+   [12] 🔗 Notion 동기화 (앱 → Notion 데이터베이스 한 방향 사본)
+   - 목적: 일자별 할일을 Notion 데이터베이스에 사본으로 기록 → 비밀번호 없이 Notion에서 조회
+   - 흐름: ① 앱 저장 성공(pushNow) → ② 동기화 대상 행 생성(지난달·이번 달·다음달)
+           → ③ 동기화 키로 암호화해 data 브랜치 sync.json 저장
+           → ④ GitHub Actions 실행 요청(repository_dispatch: notion-sync)
+           → ⑤ Actions(.github/scripts/notion-sync.mjs)가 Secrets의 동기화 키로 해독 → Notion API로 추가·수정·보관
+           → ⑥ Actions가 결과·사용량(건수만, 업무 내용 없음)을 data 브랜치 sync-status.json에 기록 → ⑦ 앱이 읽어 표시
+   - 보안: Notion 토큰 = GitHub Secrets에만 / 동기화 키 = 암호화된 업무 데이터(state.notionSync.key)와 Secrets에만
+           / 공개 저장소에는 암호문(sync.json)과 건수 통계(sync-status.json)만
+   - Notion API는 브라우저에서 직접 호출할 수 없어(CORS 차단) Actions가 중계
+   ══════════════════════════════════════════════════════════════════════ */
+const SYNC_PATH = "sync.json";                 // data 브랜치: 동기화용 암호문
+const SYNC_STATUS_PATH = "sync-status.json";   // data 브랜치: Actions 결과·사용량 (평문 건수만)
+const SYNC_FORMAT = "sebang-notion-sync";
+const NT_POLL_MS = 10000;                      // 결과 확인 간격 10초
+const NT_POLL_MAX = 18;                        // 최대 3분 확인
+const NT_RPS_LIMIT = 3;                        // Notion API 평균 한도 (초당 3회)
+let ntSyncSha = null;      // sync.json 현재 sha (null = 아직 조회 전)
+let ntLastHash = "";       // 이번 접속에서 마지막으로 보낸 행 묶음 → 같으면 다시 보내지 않음
+let ntBusy = false;        // 보내는 중
+let ntAgain = false;       // 보내는 중에 또 요청됨 → 끝나면 한 번 더
+let ntAgainForce = false;
+let ntPollTimer = null;
+let ntBadgeTimer = null;
+let ntStatus = null;       // 마지막으로 읽은 sync-status.json
+
+/* ── [12-1] 설정 · 동기화 키 (32바이트 무작위, Base64) ── */
+function ntCfg() {
+  if (!state.notionSync || typeof state.notionSync !== "object") state.notionSync = { enabled: false, key: "", dbUrl: "" };
+  return state.notionSync;
+}
+function ntNewKey() { return bytesToB64(crypto.getRandomValues(new Uint8Array(32))); }
+function ntMasked(k) { return k ? `${"●".repeat(16)} ${k.slice(-4)}` : "없음"; }
+
+/* ── [12-2] 동기화 대상 월: 지난달 · 이번 달 · 다음달 ── */
+function ntMonths() {
+  const [y, m] = TODAY.slice(0, 7).split("-").map(Number);
+  return [-1, 0, 1].map(d => {
+    const t = new Date(y, m - 1 + d, 1);
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+/* ── [12-3] 동기화 행 만들기
+   - 정례: 그달 착수~마감 기간 1행 (달력과 같은 계산: mapTaskToMonth · 드래그 조정 반영)
+   - SPOT: 업무 1건 = 1행 / 내 연차 · 회사 휴무: 날짜 1건 = 1행
+   - 행 ID(sid): "YYYY-MM:업무ID" · "leave:날짜" · "off:날짜" → Notion에서 같은 행을 찾아 수정
+   - 월별 기록은 읽기만 함 (ensureMonthLog는 데이터를 새로 만들므로 사용하지 않음) ── */
+function buildSyncRows() {
+  const months = ntMonths();
+  const rows = [];
+  const myLeave = state.myLeave || {};
+  months.forEach(ym => {
+    const cal = buildMonthCalendarData(ym);
+    const log = state.monthlyLogs[ym] || {};
+    const doneIds = log.doneRegIds || [];
+    const memos = log.memos || {};
+    state.tasks.forEach(t => {
+      const isDone = doneIds.includes(t.id);
+      const info = mapTaskToMonth(t, cal, isDone, log);
+      if (!info.sDate || !info.eDate) return;
+      rows.push({ sid: `${ym}:${t.id}`, ym, kind: "정례", name: t.name || "", cat: t.cat || "",
+                  start: info.sDate, end: info.eDate, done: isDone, ext: t.mode === "ext",
+                  endLabel: t.mode === "prep_rep" ? (t.endLabel || "완료") : (t.endLabel || ""),
+                  memo: memos[t.id] || "", leave: info.leaveHit || "" });
+    });
+    (log.spotTasks || []).forEach(sp => {
+      if (!sp.date || sp.date.slice(0, 7) !== ym) return;
+      rows.push({ sid: `${ym}:${sp.id}`, ym, kind: "SPOT", name: sp.name || "", cat: sp.cat || "SPOT",
+                  start: sp.date, end: sp.date, done: !!sp.done, ext: false, endLabel: "",
+                  memo: sp.memo || "", leave: myLeave[sp.date] || "" });
+    });
+  });
+  const dayRows = (obj, prefix, kind) => Object.keys(obj || {}).sort().forEach(ds => {
+    if (!months.includes(ds.slice(0, 7))) return;
+    rows.push({ sid: `${prefix}:${ds}`, ym: ds.slice(0, 7), kind, name: obj[ds] || kind, cat: "",
+                start: ds, end: ds, done: false, ext: false, endLabel: "", memo: "", leave: "" });
+  });
+  dayRows(myLeave, "leave", "연차");
+  dayRows(state.companyOff, "off", "회사 휴무");
+  return { months, rows };
+}
+
+/* ── [12-4] 동기화 키 암호화 (AES-256-GCM, 브라우저 내장 Web Crypto) ── */
+async function ntEncrypt(obj, keyB64) {
+  const key = await crypto.subtle.importKey("raw", b64ToBytes(keyB64), { name: "AES-GCM" }, false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { iv: bytesToB64(iv), ct: bytesToB64(ct) };
+}
+
+/* ── [12-5] 사본 보내기: sync.json 저장 → Actions 실행 요청 → 결과 확인 시작
+   - force=false: 저장 직후 자동 호출, 행 묶음이 이전과 같으면 건너뜀
+   - force=true : [⚡ 지금 동기화] (같아도 다시 보냄) ── */
+function ntAfterSave() {
+  const cfg = state.notionSync;
+  if (cfg && cfg.enabled && cfg.key) ntPush(false);
+}
+async function ntPush(force) {
+  const cfg = ntCfg();
+  if (!sessionPw || tokenBroken || !cfg.enabled || !cfg.key) return;
+  if (ntBusy) { ntAgain = true; ntAgainForce = ntAgainForce || force; return; }
+  ntBusy = true;
+  try {
+    const { months, rows } = buildSyncRows();
+    const hash = JSON.stringify(rows);
+    if (!force && hash === ntLastHash) return;
+    const seq = Date.now();
+    const env = { format: SYNC_FORMAT, v: 1, cipher: "AES-256-GCM", seq, updatedAt: new Date().toISOString(),
+                  ...(await ntEncrypt({ months, rows, today: TODAY, generatedAt: new Date().toISOString() }, cfg.key)) };
+    // sync.json 저장 (다른 저장과 겹치면 sha 다시 조회 후 최대 3회)
+    let ok = false;
+    for (let i = 0; i < 3 && !ok; i++) {
+      if (ntSyncSha === null) {
+        const g = await ghGetFile(SYNC_PATH, DATA_BRANCH);
+        if (!g.ok && g.status !== 404) throw new Error(`동기화 사본 조회 실패 (${g.status})`);
+        ntSyncSha = g.ok ? g.sha : "";
+      }
+      const r = await ghPutFile(SYNC_PATH, DATA_BRANCH, JSON.stringify(env, null, 2), ntSyncSha || null, `Notion 동기화 사본 · ${fmtTime(env.updatedAt)}`);
+      if (r.ok) { ntSyncSha = r.json.content.sha; ok = true; }
+      else if (r.status === 409 || r.status === 422) ntSyncSha = null;
+      else throw new Error(`동기화 사본 저장 실패 (${r.status})`);
+    }
+    if (!ok) throw new Error("동기화 사본 저장 충돌이 반복됩니다.");
+    ntLastHash = hash;
+    // Actions 실행 요청 (실패해도 매일 00:05 자동 동기화 때 반영됨)
+    const d = await ghFetch(`${apiBase()}/dispatches`, { method: "POST", headers: ghHeaders(true),
+      body: JSON.stringify({ event_type: "notion-sync", client_payload: { seq } }) });
+    if (!d.ok) throw new Error(`Notion 반영 실행 요청 실패 (${d.status}) · 매일 00:05 자동 동기화 때 반영`);
+    ntSetBadge("syncing");
+    ntPoll(seq, 0);
+  } catch (e) {
+    ntSetBadge("fail", e.message);
+  } finally {
+    ntBusy = false;
+    if (ntAgain) {
+      const f = ntAgainForce;
+      ntAgain = false; ntAgainForce = false;
+      setTimeout(() => ntPush(f), 500);
+    }
+  }
+}
+
+/* ── [12-6] 결과 확인: sync-status.json의 seq가 보낸 seq 이상이 되면 완료 ── */
+async function ntFetchStatus() {
+  const r = await ghGetFile(SYNC_STATUS_PATH, DATA_BRANCH).catch(() => ({ ok: false }));
+  if (!r.ok) return null;
+  try { ntStatus = JSON.parse(r.text); } catch (e) { ntStatus = null; }
+  return ntStatus;
+}
+function ntPoll(seq, n) {
+  clearTimeout(ntPollTimer);
+  ntPollTimer = setTimeout(async () => {
+    if (!sessionPw) return;
+    const st = await ntFetchStatus();
+    if (st && Number(st.seq) >= seq) {
+      ntSetBadge(st.result === "ok" ? "ok" : "fail", st.error || "");
+      if (document.getElementById("nt-modal").classList.contains("open")) renderNotionModal();
+      return;
+    }
+    if (n + 1 >= NT_POLL_MAX) { ntSetBadge("fail", "3분 안에 결과를 받지 못했습니다. GitHub 저장소 Actions 탭에서 'Notion 동기화' 실행 상태를 확인하세요."); return; }
+    ntPoll(seq, n + 1);
+  }, NT_POLL_MS);
+}
+
+/* ── [12-7] 상단 배지: 반영 중 → 반영됨(8초 뒤 숨김) / 실패(누르면 설정 창) ── */
+function ntSetBadge(st, msg) {
+  const b = document.getElementById("notion-badge");
+  clearTimeout(ntBadgeTimer);
+  b.className = "nt-badge";
+  b.title = msg || "";
+  if (!st) { b.hidden = true; return; }
+  b.hidden = false;
+  if (st === "syncing") { b.textContent = "📒 Notion 반영 중"; b.classList.add("st-syncing"); }
+  if (st === "ok") {
+    b.textContent = `📒 Notion 반영됨 ${fmtTime(new Date().toISOString()).slice(11, 16)}`;
+    b.classList.add("st-ok");
+    ntBadgeTimer = setTimeout(() => { b.hidden = true; }, 8000);
+  }
+  if (st === "fail") { b.textContent = "⚠ Notion 반영 실패"; b.classList.add("st-fail"); b.title = (msg || "") + " (누르면 설정 창)"; }
+}
+
+/* ── [12-8] 설정 창 그리기: 상태 · 키 · 사용량 ── */
+function ntUsageHtml(st) {
+  const u = (st && st.usage) || null;
+  if (!u) return "아직 동기화 기록이 없습니다.";
+  const ym = TODAY.slice(0, 7);
+  const dayCalls = u.day === TODAY ? (u.dayCalls || 0) : 0;
+  const sameMonth = u.month === ym;
+  const monthCalls = sameMonth ? (u.monthCalls || 0) : 0;
+  const maxRps = sameMonth ? (u.maxRpsMonth || 0) : 0;
+  const runs = sameMonth ? (u.monthRuns || 0) : 0;
+  const mins = sameMonth ? (u.monthMinutes || 0) : 0;
+  const pct = Math.min(100, Math.round(maxRps / NT_RPS_LIMIT * 100));
+  return `Notion 호출 오늘 ${dayCalls.toLocaleString()}회 · 이번 달 ${monthCalls.toLocaleString()}회 · 지난 실행 ${(u.lastRunCalls || 0).toLocaleString()}회<br>
+    평균 속도 최대 ${maxRps}회/초 (한도 평균 ${NT_RPS_LIMIT}회/초)
+    <div class="nt-meter"><span class="${pct >= 90 ? "hi" : ""}" style="width:${pct}%"></span></div>
+    Actions 실행 이번 달 ${runs}회 · 약 ${mins}분 (공개 저장소 무료)`;
+}
+function renderNotionModal() {
+  const cfg = ntCfg();
+  const st = ntStatus;
+  document.getElementById("nt-enabled").checked = !!cfg.enabled;
+  const keyEl = document.getElementById("nt-key");
+  keyEl.value = cfg.key || "";
+  document.getElementById("nt-dburl").value = cfg.dbUrl || "";
+  const c = (st && st.counts) || {};
+  const result = !st ? "기록 없음"
+    : st.result === "ok" ? `성공 · 추가 ${c.created || 0} · 수정 ${c.updated || 0} · 보관 ${c.archived || 0} · 변경 없음 ${c.unchanged || 0}`
+    : `실패 · ${esc(st.error || "사유 미상")}`;
+  document.getElementById("nt-info").innerHTML = `
+    <b>상태</b><span>${cfg.enabled ? "켜짐" : "꺼짐"}${cfg.enabled && !cfg.key ? " (키 없음)" : ""}</span>
+    <b>마지막 실행</b><span>${st && st.lastRunAt ? esc(fmtTime(st.lastRunAt)) : "-"}</span>
+    <b>결과</b><span>${result}</span>
+    <b>대상 기간</b><span>${(m => `${ymLabel(m[0])} ~ ${ymLabel(m[2])}`)(ntMonths())} (3개월)</span>`;
+  document.getElementById("nt-usage").innerHTML = ntUsageHtml(st);
+}
+async function openNotionModal() {
+  if (!sessionPw) { showToast("잠금 해제 후 사용할 수 있습니다."); return; }
+  renderNotionModal();
+  document.getElementById("nt-modal").classList.add("open");
+  await ntFetchStatus();
+  renderNotionModal();
+}
+
+/* ── [12-9] 설정 창 동작 ── */
+document.getElementById("btn-notion").addEventListener("click", openNotionModal);
+document.getElementById("notion-badge").addEventListener("click", openNotionModal);
+document.getElementById("btn-nt-close").addEventListener("click", () => document.getElementById("nt-modal").classList.remove("open"));
+// 사용 켜기/끄기: 처음 켤 때 동기화 키 자동 생성 → 저장(자동) → 저장 성공 후 사본 보내기
+document.getElementById("nt-enabled").addEventListener("change", e => {
+  const cfg = ntCfg();
+  cfg.enabled = e.target.checked;
+  if (cfg.enabled && !cfg.key) cfg.key = ntNewKey();
+  if (!cfg.enabled) ntSetBadge("");
+  ntLastHash = "";
+  saveState();
+  renderNotionModal();
+  if (cfg.enabled) showToast("동기화 키를 GitHub Secrets NOTION_SYNC_KEY에 등록해야 반영됩니다.");
+});
+document.getElementById("btn-nt-key-show").addEventListener("click", e => {
+  const k = document.getElementById("nt-key");
+  k.type = k.type === "password" ? "text" : "password";
+  e.currentTarget.textContent = k.type === "password" ? "👁 보기" : "🙈 숨기기";
+});
+document.getElementById("btn-nt-key-copy").addEventListener("click", async () => {
+  const k = ntCfg().key;
+  if (!k) { showToast("먼저 [Notion 동기화 사용]을 켜세요."); return; }
+  try { await navigator.clipboard.writeText(k); showToast("동기화 키를 복사했습니다."); }
+  catch (e) {   // 클립보드 사용 불가(일부 앱 화면): 키를 보이게 하고 선택 → 직접 복사
+    const el = document.getElementById("nt-key");
+    el.type = "text"; el.focus(); el.select();
+    showToast("키를 선택했습니다. 길게 눌러 복사하세요.");
+  }
+});
+document.getElementById("btn-nt-key-new").addEventListener("click", async () => {
+  const choice = await askChoice("동기화 키를 새로 만들까요?",
+    `<div>새 키를 만들면 GitHub Secrets의 <b>NOTION_SYNC_KEY</b>도 새 키로 바꿔야 Notion 반영이 이어집니다.</div>`,
+    [{ id: "new", label: "새로 만들기", primary: true }, { id: "cancel", label: "취소" }]);
+  if (choice !== "new") return;
+  ntCfg().key = ntNewKey();
+  ntLastHash = "";
+  saveState();
+  renderNotionModal();
+  showToast("새 동기화 키를 만들었습니다. Secrets를 바꾼 뒤 [⚡ 지금 동기화]를 누르세요.");
+});
+// Notion 데이터베이스 주소: notion.so · notion.site 주소만 저장
+document.getElementById("nt-dburl").addEventListener("change", e => {
+  const v = e.target.value.trim();
+  if (v && !/^https:\/\/([a-z0-9-]+\.)?notion\.(so|site)\//i.test(v)) { showToast("notion.so 주소를 입력하세요."); e.target.value = ntCfg().dbUrl || ""; return; }
+  ntCfg().dbUrl = v;
+  saveState();
+});
+document.getElementById("btn-nt-open").addEventListener("click", () => {
+  const u = ntCfg().dbUrl;
+  if (!u) { showToast("Notion 데이터베이스 주소를 먼저 입력하세요."); return; }
+  window.open(u, "_blank", "noopener");
+});
+document.getElementById("btn-nt-now").addEventListener("click", () => {
+  const cfg = ntCfg();
+  if (!cfg.enabled || !cfg.key) { showToast("먼저 [Notion 동기화 사용]을 켜세요."); return; }
+  if (changeVer !== savedVer || saving) { showToast("저장이 끝나면 자동으로 보냅니다."); pushNow(); return; }
+  ntPush(true);
+  showToast("Notion 동기화를 요청했습니다.");
+});
+// 사용량 조회: Notion·Actions(sync-status.json) + GitHub API 남은 횟수
+document.getElementById("btn-nt-usage").addEventListener("click", async () => {
+  await Promise.all([ntFetchStatus(), checkGhUsage()]);
+  renderNotionModal();
+});
 
 document.getElementById("in-spot-date").value = TODAY;
 startApp();

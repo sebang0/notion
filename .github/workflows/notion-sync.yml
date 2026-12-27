@@ -1,0 +1,74 @@
+# ══════════════════════════════════════════════════════════════════════
+# [Notion 동기화] 앱 할일 사본(data 브랜치 sync.json) → Notion 데이터베이스
+# - 실행 조건: ① 앱 저장 직후 앱이 요청(repository_dispatch: notion-sync)
+#              ② 매일 00:05 KST (지연·진행 중 상태 갱신) ③ 수동 실행
+# - 필요한 Secrets: NOTION_TOKEN · NOTION_DB_ID · NOTION_SYNC_KEY
+# - 결과: data 브랜치 sync-status.json (건수·사용량만, 업무 내용 없음)
+# - 공개 저장소라 실행 로그가 공개됨 → 실행기는 건수만 출력
+# ══════════════════════════════════════════════════════════════════════
+name: Notion 동기화
+
+on:
+  repository_dispatch:
+    types: [notion-sync]
+  schedule:
+    - cron: "5 15 * * *"   # 매일 00:05 KST (UTC 15:05)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 한 번에 하나씩 실행 · 대기 중인 요청은 가장 최근 것 하나만 남김 (실행기는 항상 최신 sync.json을 읽음)
+concurrency:
+  group: notion-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # ── 1. 실행기(main 브랜치) 내려받기 ──
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      # ── 2. data 브랜치(sync.json · sync-status.json) 내려받기 ──
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: databranch
+          fetch-depth: 1
+
+      # ── 3. Node 20 준비 ──
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # ── 4. Notion 반영 (실패해도 다음 단계에서 상태 파일 저장) ──
+      - name: Notion 반영
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DB_ID: ${{ secrets.NOTION_DB_ID }}
+          NOTION_SYNC_KEY: ${{ secrets.NOTION_SYNC_KEY }}
+          DATA_DIR: databranch
+          TRIGGER: ${{ github.event_name }}
+        run: node .github/scripts/notion-sync.mjs
+
+      # ── 5. 결과·사용량 저장 (data 브랜치 sync-status.json, 다른 저장과 겹치면 최대 4회 재시도) ──
+      - name: 상태 파일 저장
+        if: always()
+        working-directory: databranch
+        run: |
+          [ -f sync-status.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add sync-status.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Notion 동기화 상태 · $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3 4; do
+            git push -q origin HEAD:data && exit 0
+            sleep $((i * 3))
+            git pull -q --rebase origin data
+          done
+          exit 1
