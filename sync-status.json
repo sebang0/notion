@@ -1,8 +1,8 @@
 {
   "format": "sebang-notion-status",
   "v": 1,
-  "lastRunAt": "2026-12-27T23:39:31.583Z",
-  "trigger": "workflow_dispatch",
+  "lastRunAt": "2026-12-27T23:41:39.977Z",
+  "trigger": "repository_dispatch",
   "result": "error",
   "seq": 0,
   "counts": {
@@ -12,17 +12,17 @@
     "unchanged": 0,
     "total": 0
   },
-  "error": "동기화 사본 없음 · 앱에서 [🔗 Notion 동기화]를 켜고 저장하면 생깁니다.",
+  "error": "동기화 키 형식 오류 · 앱의 동기화 키를 그대로 복사해 NOTION_SYNC_KEY에 등록하세요.",
   "usage": {
     "day": "2026-12-28",
     "dayCalls": 0,
     "month": "2026-12",
     "monthCalls": 0,
-    "monthRuns": 1,
-    "monthMinutes": 1,
+    "monthRuns": 2,
+    "monthMinutes": 2,
     "maxRpsMonth": 0,
     "lastRunCalls": 0,
     "lastRunRps": 0
   },
-  "finishedAt": "2026-12-27T23:39:31.585Z"
+  "finishedAt": "2026-12-27T23:41:39.980Z"
 }
