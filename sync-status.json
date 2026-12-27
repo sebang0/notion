@@ -1,0 +1,28 @@
+{
+  "format": "sebang-notion-status",
+  "v": 1,
+  "lastRunAt": "2026-12-27T23:39:31.583Z",
+  "trigger": "workflow_dispatch",
+  "result": "error",
+  "seq": 0,
+  "counts": {
+    "created": 0,
+    "updated": 0,
+    "archived": 0,
+    "unchanged": 0,
+    "total": 0
+  },
+  "error": "동기화 사본 없음 · 앱에서 [🔗 Notion 동기화]를 켜고 저장하면 생깁니다.",
+  "usage": {
+    "day": "2026-12-28",
+    "dayCalls": 0,
+    "month": "2026-12",
+    "monthCalls": 0,
+    "monthRuns": 1,
+    "monthMinutes": 1,
+    "maxRpsMonth": 0,
+    "lastRunCalls": 0,
+    "lastRunRps": 0
+  },
+  "finishedAt": "2026-12-27T23:39:31.585Z"
+}
