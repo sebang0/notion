@@ -1,28 +1,28 @@
 {
   "format": "sebang-notion-status",
   "v": 1,
-  "lastRunAt": "2026-12-27T23:46:54.250Z",
+  "lastRunAt": "2026-12-28T07:59:00.023Z",
   "trigger": "repository_dispatch",
   "result": "ok",
-  "seq": 1798415193490,
+  "seq": 1798444717399,
   "counts": {
-    "created": 137,
-    "updated": 0,
+    "created": 0,
+    "updated": 1,
     "archived": 0,
-    "unchanged": 0,
+    "unchanged": 136,
     "total": 137
   },
   "error": "",
   "usage": {
     "day": "2026-12-28",
-    "dayCalls": 141,
+    "dayCalls": 145,
     "month": "2026-12",
-    "monthCalls": 141,
-    "monthRuns": 4,
-    "monthMinutes": 5,
+    "monthCalls": 145,
+    "monthRuns": 5,
+    "monthMinutes": 6,
     "maxRpsMonth": 2.2,
-    "lastRunCalls": 140,
-    "lastRunRps": 2.2
+    "lastRunCalls": 4,
+    "lastRunRps": 1.7
   },
-  "finishedAt": "2026-12-27T23:47:58.014Z"
+  "finishedAt": "2026-12-28T07:59:02.415Z"
 }
